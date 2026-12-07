@@ -1,0 +1,7 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>Parcel update</h1>
+    <p>Hello {{ receiver_name }},</p>
+    <p>Your parcel <strong>{{ tracking_code }}</strong> is now <strong>{{ status }}</strong>.</p>
+{% endblock %}
