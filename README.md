@@ -32,3 +32,21 @@ Please review [our security policy](https://github.com/laravel/rust/security/pol
 ## License
 
 Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Roles and permissions (this course)
+
+Parcelo uses [spatie-laravel-permission](https://crates.io/crates/spatie-laravel-permission).
+
+| Role | Permissions |
+| --- | --- |
+| sender | create parcels |
+| courier | add tracking events |
+| admin | create parcels, add tracking events, view all parcels, delete parcels |
+| super admin | everything (registrar `before` callback) |
+
+Every new user becomes a `sender`. After `laravel migrate`, create the roles with `laravel roles:sync` (run it on every deploy; it is safe to repeat), then give someone a role:
+
+```sh
+laravel permission:assign-role courier 2 web
+laravel permission:show
+```
