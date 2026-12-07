@@ -27,6 +27,12 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(Json(parcels))
 }
 
+pub async fn all() -> laravel::Result<Json<laravel::pagination::Paginator<Parcel>>> {
+    let parcels = Parcel::query().order_by(Parcel::id.desc()).paginate(15).await?;
+
+    Ok(Json(parcels))
+}
+
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<StoreParcel>,

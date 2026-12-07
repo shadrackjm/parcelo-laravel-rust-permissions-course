@@ -3,7 +3,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::events::ParcelStatusChanged;
-use crate::models::{Parcel, ParcelPolicy, TrackingEvent, User};
+use crate::models::{Parcel, TrackingEvent};
 
 #[laravel::input(fills = TrackingEvent)]
 #[validate(authenticated)]
@@ -15,12 +15,9 @@ pub struct StoreTrackingEvent {
 }
 
 pub async fn store(
-    Authenticated(user): Authenticated<User>,
     mut parcel: Parcel,
     Valid(form): Valid<StoreTrackingEvent>,
 ) -> laravel::Result<Created<TrackingEvent>> {
-    user.authorize(ParcelPolicy::update, &parcel).await?;
-
     let event = create!(TrackingEvent {
         parcel_id: parcel.id,
         ..form
