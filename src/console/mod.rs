@@ -1,5 +1,6 @@
 mod inspire;
 mod mark_stale;
+mod sync_roles;
 
 use laravel::schedule::{self, Schedule};
 
