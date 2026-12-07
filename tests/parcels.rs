@@ -1,16 +1,28 @@
 use app::events::ParcelStatusChanged;
 use app::jobs::SendParcelUpdate;
 use app::mail::ParcelUpdate;
+use app::models::User;
+use app::permissions;
+use spatie_permission::HasRoles;
 use laravel::testing::prelude::*;
 use laravel::{event, mail, queue};
 
 async fn register(app: &Application, email: &str) -> String {
+    permissions::sync().await.unwrap();
     let response = app
         .post("/api/register")
         .json(json!({ "name": "Tester", "email": email, "password": "password123" }))
         .await;
     response.assert_created();
     response.json()["token"].as_str().unwrap().to_owned()
+}
+
+async fn courier(app: &Application) -> String {
+    let token = register(app, "cy@example.com").await;
+    let user = User::first_where(User::email.eq("cy@example.com")).await.unwrap().unwrap();
+    user.assign_role("courier").await.unwrap();
+
+    token
 }
 
 async fn create_parcel(app: &Application, token: &str) -> serde_json::Value {
@@ -81,10 +93,11 @@ async fn the_public_endpoint_hides_the_receiver_email(app: Application) {
 async fn a_tracking_event_dispatches_the_status_event(app: Application) {
     let token = register(&app, "ada@example.com").await;
     let parcel = create_parcel(&app, &token).await;
+    let courier = courier(&app).await;
     let events = event::fake();
 
     app.post(format!("/api/parcels/{}/events", parcel["id"]))
-        .token(&token)
+        .token(&courier)
         .json(json!({ "status": "in_transit", "location": "Nairobi" }))
         .await
         .assert_created();
@@ -96,10 +109,11 @@ async fn a_tracking_event_dispatches_the_status_event(app: Application) {
 async fn a_status_change_queues_the_notification_job(app: Application) {
     let token = register(&app, "ada@example.com").await;
     let parcel = create_parcel(&app, &token).await;
+    let courier = courier(&app).await;
     let queue = queue::fake();
 
     app.post(format!("/api/parcels/{}/events", parcel["id"]))
-        .token(&token)
+        .token(&courier)
         .json(json!({ "status": "delivered", "location": "Mombasa" }))
         .await
         .assert_created();
@@ -111,10 +125,11 @@ async fn a_status_change_queues_the_notification_job(app: Application) {
 async fn the_receiver_is_emailed_about_the_new_status(app: Application) {
     let token = register(&app, "ada@example.com").await;
     let parcel = create_parcel(&app, &token).await;
+    let courier = courier(&app).await;
     let mail = mail::fake();
 
     app.post(format!("/api/parcels/{}/events", parcel["id"]))
-        .token(&token)
+        .token(&courier)
         .json(json!({ "status": "out_for_delivery", "location": "Mombasa" }))
         .await
         .assert_created();
