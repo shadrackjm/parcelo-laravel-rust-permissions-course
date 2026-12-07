@@ -4,6 +4,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str;
 use serde_json::json;
+use spatie_permission::{HasRoles, PermissionRegistrar};
 
 use crate::http::guards::hash_token;
 use crate::models::User;
@@ -38,6 +39,8 @@ pub async fn register(Valid(form): Valid<Register>) -> laravel::Result<Created<s
     })
     .await?;
 
+    user.assign_role("sender").await?;
+
     Ok(Created(issue_token(user).await?))
 }
 
@@ -52,8 +55,16 @@ pub async fn login(Valid(form): Valid<Login>) -> laravel::Result<Json<serde_json
     }
 }
 
-pub async fn me(Authenticated(user): Authenticated<User>) -> Json<User> {
-    Json(user)
+pub async fn me(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
+    let registrar = laravel::resolve::<PermissionRegistrar>().await?;
+    let permissions = registrar.for_model(&user)?.get_all_permissions().await?;
+    let permissions: Vec<String> = permissions.into_iter().map(|permission| permission.name).collect();
+
+    Ok(Json(json!({
+        "user": user,
+        "roles": user.get_role_names().await?,
+        "permissions": permissions,
+    })))
 }
 
 async fn issue_token(mut user: User) -> laravel::Result<serde_json::Value> {
