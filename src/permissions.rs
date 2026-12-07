@@ -1,11 +1,12 @@
-use spatie_permission::PermissionRegistrar;
+use spatie_permission::{PermissionConfig, PermissionRegistrar, Subject};
 
 const GUARD: &str = "web";
 
 /// Each role and the permissions it grants.
-pub const ROLES: [(&str, &[&str]); 3] = [
+pub const ROLES: [(&str, &[&str]); 4] = [
     ("sender", &["create parcels"]),
     ("courier", &["add tracking events"]),
+    ("super admin", &[]),
     ("admin", &["create parcels", "add tracking events", "view all parcels", "delete parcels"]),
 ];
 
@@ -23,4 +24,14 @@ pub async fn sync() -> laravel::Result<()> {
     }
 
     Ok(())
+}
+
+/// The registrar the whole app uses. A user with the super admin role passes every permission check.
+pub fn registrar() -> laravel::Result<PermissionRegistrar> {
+    Ok(PermissionRegistrar::new(PermissionConfig::default())?.before(|subject: Subject| async move {
+        let registrar = laravel::resolve::<PermissionRegistrar>().await?;
+        let super_admin = registrar.user(subject)?.has_role("super admin").await?;
+
+        Ok(super_admin.then_some(true))
+    }))
 }

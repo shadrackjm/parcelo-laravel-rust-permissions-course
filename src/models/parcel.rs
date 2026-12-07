@@ -1,6 +1,7 @@
-use laravel::auth::policy;
+use laravel::auth::{Authorizable, policy};
 use laravel::model::{BelongsTo, HasMany, model};
 use laravel::time::Timestamp;
+use spatie_permission::permission_to;
 
 use crate::models::{TrackingEvent, User};
 
@@ -27,15 +28,15 @@ pub struct ParcelPolicy;
 
 #[policy]
 impl ParcelPolicy {
-    pub fn view(user: &User, parcel: &Parcel) -> bool {
-        user.id == parcel.user_id
+    pub async fn view(user: &User, parcel: &Parcel) -> laravel::Result<bool> {
+        Ok(user.id == parcel.user_id || user.can(permission_to("view all parcels"), ()).await?)
     }
 
     pub fn update(user: &User, parcel: &Parcel) -> bool {
         user.id == parcel.user_id
     }
 
-    pub fn delete(user: &User, parcel: &Parcel) -> bool {
-        user.id == parcel.user_id
+    pub async fn delete(user: &User, parcel: &Parcel) -> laravel::Result<bool> {
+        Ok(user.id == parcel.user_id || user.can(permission_to("delete parcels"), ()).await?)
     }
 }

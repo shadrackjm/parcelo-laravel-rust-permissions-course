@@ -1,15 +1,16 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::json;
-use spatie_permission::{MiddlewareKind, PermissionMiddleware, PermissionRegistrar};
+use spatie_permission::{MiddlewareKind, PermissionMiddleware};
 
 use crate::http::guards::ApiTokens;
 use crate::http::handlers::{auth, parcels, tracking, tracking_events};
 use crate::models::User;
+use crate::permissions;
 
 /// Only users who have this permission, directly or through a role, may pass.
 fn needs(permission: &'static str) -> PermissionMiddleware<User> {
-    PermissionMiddleware::new(PermissionRegistrar::default(), MiddlewareKind::Permission, [permission])
+    PermissionMiddleware::new(permissions::registrar().expect("permission settings are valid"), MiddlewareKind::Permission, [permission])
 }
 
 pub fn routes(route: &mut Router) {

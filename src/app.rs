@@ -4,6 +4,7 @@ use spatie_permission::{Role, service_provider};
 
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
+use crate::permissions;
 use crate::routes;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -14,6 +15,9 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_providers(|providers| {
             providers.add(service_provider::<User, Role>());
+        })
+        .with_services(|services| {
+            services.instance(permissions::registrar().expect("permission settings are valid"));
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
