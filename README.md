@@ -1,41 +1,27 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Parcelo Roles and Permissions: Laravel for Rust with Spatie
 
-## About Laravel
+Source code for the **Code with SJM** YouTube course *Laravel Rust Roles and Permissions*.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+It adds roles, permissions, permission middleware, policies and a super admin to the Parcelo parcel tracking API,
+using [spatie-laravel-permission](https://crates.io/crates/spatie-laravel-permission) 0.1 on **Laravel for Rust 0.2** (beta), SQLite.
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+## Episodes and git tags
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| # | Episode | Tag |
+|---|---|---|
+| 0 | The starting point: Parcelo from the Rust API course | `ep00` |
+| 1 | Install the package, migration and provider | `ep01` |
+| 2 | Create roles and permissions (`roles:sync`) | `ep02` |
+| 3 | Assign roles to users, `/api/me` | `ep03` |
+| 4 | Protect routes with permission middleware | `ep04` |
+| 5 | Policies and the super admin | `ep05` |
+| 6 | Automated tests | `ep06` |
+| 7 | Teams, wildcards, PHP interop, production | `ep07` (= `final`) |
 
-## Learning Laravel
+Check out any tag to see the project at the end of that episode: `git checkout ep05`.
+Early tags may not pass `cargo test`; the tests are finished at `ep06`.
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
-
-## License
-
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-
-## Roles and permissions (this course)
-
-Parcelo uses [spatie-laravel-permission](https://crates.io/crates/spatie-laravel-permission).
+## Roles
 
 | Role | Permissions |
 | --- | --- |
@@ -44,9 +30,17 @@ Parcelo uses [spatie-laravel-permission](https://crates.io/crates/spatie-laravel
 | admin | create parcels, add tracking events, view all parcels, delete parcels |
 | super admin | everything (registrar `before` callback) |
 
-Every new user becomes a `sender`. After `laravel migrate`, create the roles with `laravel roles:sync` (run it on every deploy; it is safe to repeat), then give someone a role:
+## Run it
+```powershell
+cp .env.example .env          # then set APP_KEY with: laravel key:generate
+laravel migrate
+laravel roles:sync            # required: creates the roles. Run it after every migrate and on every deploy.
+laravel serve --port 8030
+laravel permission:assign-role admin 1 web    # make user 1 an admin
+```
 
-```sh
-laravel permission:assign-role courier 2 web
-laravel permission:show
+## Run the tests
+Copy `.env.testing.example` to `.env.testing` and set `DATABASE_URL` to a **full path with the drive letter** on Windows, then:
+```powershell
+cargo test
 ```
